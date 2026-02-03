@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>亮彩數字機率挑戰賽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+        :root {
+            --vibrant-gold: #fbce07;
+            --vibrant-green: #22c55e;
+            --vibrant-blue: #38bdf8;
+            --vibrant-rose: #f43f5e;
+            --vibrant-bg: #1e1b4b;
+        }
+
+        body {
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 50% 0%, rgba(79, 70, 229, 0.3) 0px, transparent 60%),
+                radial-gradient(at 100% 100%, rgba(251, 206, 7, 0.15) 0px, transparent 50%);
+            min-height: 100vh;
+            font-family: 'Noto Sans TC', sans-serif;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* 頂部選號區強化 */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            max-width: 450px;
+        }
+
+        .number-btn {
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 900;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .number-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--vibrant-blue);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .number-btn.active {
+            background: linear-gradient(135deg, var(--vibrant-gold), #f59e0b);
+            color: #1e1b4b;
+            border-color: #ffffff;
+            box-shadow: 0 0 25px rgba(251, 206, 7, 0.6);
+            transform: scale(1.1) rotate(3deg);
+        }
+
+        /* 開獎球設計 - 更有光澤感 */
+        .ball {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.4rem;
+            color: white;
+            background: radial-gradient(circle at 30% 30%, #64748b, #1e293b);
+            box-shadow: inset -4px -4px 10px rgba(0,0,0,0.5), 0 10px 20px rgba(0,0,0,0.4);
+            animation: ballPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .ball.match-glow {
+            background: radial-gradient(circle at 30% 30%, #4ade80, #15803d);
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.8), inset -4px -4px 10px rgba(0,0,0,0.4);
+            border: 2px solid #ffffff;
+        }
+
+        @keyframes ballPop {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, var(--vibrant-gold) 0%, #f59e0b 100%);
+            color: #1e1b4b;
+            box-shadow: 0 4px 0px #b45309;
+            transition: all 0.1s;
+        }
+
+        .btn-action:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #b45309;
+        }
+
+        .btn-action:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+
+        .btn-action:disabled {
+            background: #475569;
+            color: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .text-neon {
+            text-shadow: 0 0 10px rgba(251, 206, 7, 0.5);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+
+    <div class="max-w-4xl mx-auto flex flex-col gap-6">
+        
+        <!-- 選號區 (移至上方) -->
+        <div class="glass-panel rounded-[2.5rem] p-6 md:p-8 shadow-2xl relative overflow-hidden">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <div class="text-center md:text-left">
+                    <h1 class="text-3xl font-black text-white text-neon tracking-tight">數字挑戰賽</h1>
+                    <p id="pickHint" class="text-blue-300 font-bold">請挑選 6 個數字組合</p>
+                </div>
+                <!-- 玩家選號顯示區域 -->
+                <div id="playerNumbers" class="flex gap-2 p-3 bg-black/30 rounded-2xl border border-white/10 min-w-[240px] justify-center">
+                    <span class="text-slate-500 italic text-sm">尚未選號...</span>
+                </div>
+            </div>
+
+            <div id="numberGrid" class="number-grid mx-auto">
+                <!-- 由 JS 生成 -->
+            </div>
+        </div>
+
+        <!-- 開獎結果區 -->
+        <div class="glass-panel rounded-[2.5rem] p-8 md:p-10 shadow-2xl">
+            <div class="flex flex-col items-center">
+                <div class="text-xs font-black text-blue-400 uppercase tracking-[0.3em] mb-6">隨機開獎模擬</div>
+                
+                <!-- 開獎球顯示 -->
+                <div id="winningDisplay" class="flex flex-wrap justify-center gap-4 md:gap-8 min-h-[80px] mb-8">
+                    <div class="flex items-center gap-2 opacity-20">
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div>
+                    </div>
+                </div>
+
+                <div id="msgBox" class="text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center text-xl font-black text-slate-400 bg-black/20 border border-white/5 mb-8 transition-all">
+                    請在上方點選 6 個幸運號碼
+                </div>
+
+                <div class="w-full max-w-sm flex flex-col gap-3">
+                    <button id="spinBtn" disabled class="btn-action w-full py-5 rounded-2xl text-2xl font-black uppercase tracking-widest">
+                        啟動隨機開獎
+                    </button>
+                    <button id="resetBtn" class="hidden py-2 text-slate-400 hover:text-white font-bold transition-all">
+                        ↻ 清除號碼重新開始
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const numberGrid = document.getElementById('numberGrid');
+        const playerNumbersContainer = document.getElementById('playerNumbers');
+        const winningDisplay = document.getElementById('winningDisplay');
+        const pickHint = document.getElementById('pickHint');
+        const spinBtn = document.getElementById('spinBtn');
+        const msgBox = document.getElementById('msgBox');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let playerSet = new Set();
+        let isPlaying = false;
+        const LIMIT = 6;
+        const MAX = 49;
+
+        function init() {
+            numberGrid.innerHTML = '';
+            for (let i = 1; i <= MAX; i++) {
+                const btn = document.createElement('div');
+                btn.className = 'number-btn';
+                btn.textContent = i;
+                btn.id = `num-${i}`;
+                btn.onclick = () => handlePick(i, btn);
+                numberGrid.appendChild(btn);
+            }
+        }
+
+        function handlePick(num, el) {
+            if (isPlaying) return;
+            if (playerSet.has(num)) {
+                playerSet.delete(num);
+                el.classList.remove('active');
+            } else {
+                if (playerSet.size >= LIMIT) return;
+                playerSet.add(num);
+                el.classList.add('active');
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            const arr = Array.from(playerSet).sort((a, b) => a - b);
+            playerNumbersContainer.innerHTML = '';
+            
+            if (arr.length === 0) {
+                playerNumbersContainer.innerHTML = '<span class="text-slate-500 italic text-sm">點選下方數字...</span>';
+            }
+
+            arr.forEach(n => {
+                const s = document.createElement('div');
+                s.className = 'w-9 h-9 rounded-lg bg-amber-400 text-indigo-950 flex items-center justify-center text-sm font-black shadow-[0_0_10px_rgba(251,206,7,0.4)]';
+                s.textContent = n;
+                playerNumbersContainer.appendChild(s);
+            });
+
+            pickHint.textContent = playerSet.size === LIMIT ? "號碼已鎖定！" : `選取 6 個號碼 (${playerSet.size}/${LIMIT})`;
+            
+            if (playerSet.size === LIMIT) {
+                spinBtn.disabled = false;
+                msgBox.textContent = "組合就緒，準備開獎！";
+                msgBox.className = "text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center text-xl font-black text-amber-400 bg-amber-400/10 border border-amber-400/20 mb-8";
+            } else {
+                spinBtn.disabled = true;
+                msgBox.textContent = `還差 ${LIMIT - playerSet.size} 個號碼`;
+                msgBox.className = "text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center text-xl font-black text-slate-400 bg-black/20 border border-white/5 mb-8";
+            }
+        }
+
+        spinBtn.onclick = async () => {
+            if (isPlaying || playerSet.size < LIMIT) return;
+
+            isPlaying = true;
+            spinBtn.disabled = true;
+            resetBtn.classList.add('hidden');
+            winningDisplay.innerHTML = '';
+            msgBox.textContent = "隨機取號中...";
+            msgBox.className = "text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center text-xl font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 mb-8 animate-pulse";
+
+            const winningSet = new Set();
+            while(winningSet.size < LIMIT) {
+                winningSet.add(Math.floor(Math.random() * MAX) + 1);
+            }
+
+            const winArr = Array.from(winningSet);
+            let matches = 0;
+
+            for(let i=0; i<winArr.length; i++) {
+                await new Promise(r => setTimeout(r, 700));
+                const num = winArr[i];
+                const ball = document.createElement('div');
+                const isMatch = playerSet.has(num);
+                if (isMatch) matches++;
+                ball.className = `ball ${isMatch ? 'match-glow' : ''}`;
+                ball.textContent = num;
+                winningDisplay.appendChild(ball);
+            }
+
+            setTimeout(() => {
+                if (matches > 0) {
+                    msgBox.innerHTML = `<span class="text-4xl text-green-400 mb-2">太棒了！</span><span class="text-white">對中了 ${matches} 個號碼！</span>`;
+                    msgBox.className = "text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center font-black bg-green-500/10 border border-green-500/30 mb-8 shadow-[0_0_30px_rgba(34,197,94,0.2)]";
+                    triggerConfetti();
+                } else {
+                    msgBox.innerHTML = `<span class="text-slate-400">本次未中號碼</span><br><span class="text-sm font-normal text-slate-500">機率模擬結束，再接再厲！</span>`;
+                    msgBox.className = "text-center p-6 rounded-3xl w-full max-w-lg min-h-[100px] flex flex-col items-center justify-center font-black bg-slate-800/40 border border-white/5 mb-8";
+                }
+                resetBtn.classList.remove('hidden');
+            }, 400);
+        };
+
+        function triggerConfetti() {
+            for(let i=0; i<80; i++) {
+                const d = document.createElement('div');
+                d.style.position = 'fixed';
+                d.style.width = '10px'; d.style.height = '10px';
+                d.style.backgroundColor = ['#fbce07','#22c55e','#38bdf8','#f43f5e'][Math.floor(Math.random()*4)];
+                d.style.left = Math.random() * 100 + 'vw'; d.style.top = '-10px';
+                d.style.borderRadius = '50%'; d.style.zIndex = '100';
+                document.body.appendChild(d);
+                d.animate([
+                    { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                    { transform: `translateY(100vh) translateX(${(Math.random()-0.5)*400}px) rotate(1080deg)`, opacity: 0 }
+                ], { duration: 2000 + Math.random()*2000 }).onfinish = () => d.remove();
+            }
+        }
+
+        resetBtn.onclick = () => {
+            isPlaying = false;
+            playerSet.clear();
+            winningDisplay.innerHTML = '<div class="flex items-center gap-2 opacity-20"><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div><div class="w-12 h-12 rounded-full border-4 border-dashed border-slate-500"></div></div>';
+            init();
+            updateUI();
+            resetBtn.classList.add('hidden');
+        };
+
+        init();
+        updateUI();
+    </script>
+</body>
+</html>
